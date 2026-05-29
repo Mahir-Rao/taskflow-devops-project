@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps Task Dashboard</title>
+    <style>
+        :root {
+            --bg: #1e1e2e;
+            --surface: #2a2a3e;
+            --text: #cdd6f4;
+            --subtext: #a6adc8;
+            --primary: #89b4fa;
+            --success: #a6e3a1;
+            --danger: #f38ba8;
+            --warning: #f9e2af;
+            --border: #45475a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .dashboard {
+            background-color: var(--surface);
+            width: 100%;
+            max-width: 800px;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* Progress Bar Styles */
+        .progress-container {
+            margin-bottom: 30px;
+            background: var(--bg);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .progress-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: var(--subtext);
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 10px;
+            background-color: var(--surface);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--success);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        /* Input Controls */
+        .controls {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        input, select, button {
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background-color: var(--bg);
+            color: var(--text);
+            outline: none;
+        }
+
+        input:focus, select:focus { border-color: var(--primary); }
+
+        button {
+            background-color: var(--primary);
+            color: var(--bg);
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            transition: opacity 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        /* Task List */
+        ul { list-style: none; }
+
+        li {
+            background-color: var(--bg);
+            margin-bottom: 12px;
+            padding: 16px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid var(--border);
+            border-left: 5px solid var(--border);
+            transition: all 0.2s ease;
+        }
+
+        .task-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+            margin-left: 15px;
+        }
+
+        .task-meta {
+            font-size: 12px;
+            color: var(--subtext);
+            display: flex;
+            gap: 10px;
+        }
+
+        .tag {
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+
+        /* Priority Colors */
+        li.priority-High { border-left-color: var(--danger); }
+        li.priority-Medium { border-left-color: var(--warning); }
+        li.priority-Low { border-left-color: var(--primary); }
+
+        /* Completion state */
+        li.completed { opacity: 0.6; border-left-color: var(--border) !important; }
+        li.completed .task-text { text-decoration: line-through; color: var(--subtext); }
+
+        .checkbox-custom {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--success);
+        }
+
+        .delete-btn {
+            background-color: transparent;
+            color: var(--danger);
+            border: 1px solid var(--danger);
+            padding: 8px 12px;
+        }
+        
+        .delete-btn:hover {
+            background-color: var(--danger);
+            color: var(--bg);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        <div class="header">
+            <h2>Task Management Dashboard</h2>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-stats">
+                <span id="taskCount">0 Tasks Total</span>
+                <span id="progressText">0% Completed</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="taskInput" placeholder="Describe the task...">
+            <select id="categoryInput">
+                <option value="AWS/Cloud">AWS/Cloud</option>
+                <option value="Linux SysAdmin">Linux SysAdmin</option>
+                <option value="Containerization">Containerization</option>
+                <option value="General">General</option>
+            </select>
+            <select id="priorityInput">
+                <option value="Low">Low Priority</option>
+                <option value="Medium">Medium Priority</option>
+                <option value="High">High Priority</option>
+            </select>
+            <button onclick="addTask()">Add Task</button>
+        </div>
+
+        <ul id="taskList"></ul>
+    </div>
+
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('advancedTasks')) || [];
+
+        document.addEventListener('DOMContentLoaded', renderTasks);
+
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const category = document.getElementById('categoryInput').value;
+            const priority = document.getElementById('priorityInput').value;
+            
+            if (input.value.trim() === '') return;
+
+            const newTask = {
+                id: Date.now(),
+                text: input.value.trim(),
+                category: category,
+                priority: priority,
+                completed: false,
+                dateAdded: new Date().toLocaleDateString()
+            };
+
+            tasks.push(newTask);
+            saveAndRender();
+            input.value = '';
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveAndRender();
+            }
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveAndRender();
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('advancedTasks', JSON.stringify(tasks));
+            renderTasks();
+            updateProgress();
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('taskList');
+            list.innerHTML = '';
+
+            // Sort so uncompleted tasks show first
+            const sortedTasks = [...tasks].sort((a, b) => a.completed - b.completed);
+
+            sortedTasks.forEach(task => {
+                const li = document.createElement('li');
+                li.className = `priority-${task.priority} ${task.completed ? 'completed' : ''}`;
+                
+                li.innerHTML = `
+                    <input type="checkbox" class="checkbox-custom" ${task.completed ? 'checked' : ''} onchange="toggleTask(${task.id})">
+                    <div class="task-info">
+                        <span class="task-text">${task.text}</span>
+                        <div class="task-meta">
+                            <span class="tag">${task.category}</span>
+                            <span class="tag">${task.priority}</span>
+                            <span>Added: ${task.dateAdded}</span>
+                        </div>
+                    </div>
+                    <button class="delete-btn" onclick="deleteTask(${task.id})">Drop</button>
+                `;
+                list.appendChild(li);
+            });
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+            document.getElementById('taskCount').innerText = `${total} Tasks Total (${completed} Done)`;
+            document.getElementById('progressText').innerText = `${percentage}% Completed`;
+            document.getElementById('progressFill').style.width = `${percentage}%`;
+        }
+    </script>
+</body>
+</html>
